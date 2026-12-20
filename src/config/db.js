@@ -14,3 +14,6 @@ export async function connectDatabase() {
 export async function disconnectDatabase() {
   await mongoose.disconnect();
 }
+
+/** readyState 1 means "connected". The other numbers are disconnected (0), connecting (2) and disconnecting (3) */
+export const isDatabaseReady = () => mongoose.connection.readyState === 1;
