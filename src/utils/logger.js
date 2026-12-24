@@ -13,7 +13,7 @@ const devFormat = combine(
   errors({ stack: true }),
   printf(({ level, message, timestamp: timestamp, stack, ...meta }) => {
     const extra = Object.keys(meta).length > 0 ? ` ${JSON.stringify(meta)}` : '';
-    return `${time} ${level}: ${stack || message}${extra}`;
+    return `${timestamp} ${level}: ${stack || message}${extra}`;
   }),
 );
 

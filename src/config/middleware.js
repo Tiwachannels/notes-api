@@ -5,7 +5,6 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { env } from './env.js';
-import { httpLogStream } from '../utils/logger.js';
 
 morgan.token('id', (req) => req.id);
 

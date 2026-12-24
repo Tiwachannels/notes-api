@@ -68,7 +68,7 @@ export async function deleteNote(user, id) {
     { deletedAt: now, purgeAt: addDays(now, NOTE_TRASH_DAYS), isPinned: false },
     { new: true },
   );
-  if (!note) throw new AppErro('Note not found', 404);
+  if (!note) throw new AppError('Note not found', 404);
   return note;
 }
 

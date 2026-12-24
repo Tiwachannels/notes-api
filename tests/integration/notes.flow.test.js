@@ -35,10 +35,7 @@ before(async () => {
 
   ({ default: app } = await import('../../src/app.js'));
   // Wait until every model has built its indexes (including the text index and the TTL index).
-  await Promise.all(
-    Object.values(mongoose.models),
-    map((model) => model.init()),
-  );
+  await Promise.all(Object.values(mongoose.models).map((model) => model.init()));
 });
 
 after(async () => {
