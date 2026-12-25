@@ -1,0 +1,294 @@
+openapi: 3.0.3
+info:
+  title: Notes API
+  version: 1.0.0
+  description: |
+    A private notes API. Every note belongs to one user, and nobody else can see or change it.
+
+    Authentication uses an httpOnly cookie named `token`, set by `POST /auth/login`.
+    Send requests with cookies enabled (`credentials: 'include'` in fetch, or a cookie jar in Postman).
+
+    Every JSON response has the shape `{ success, message, data?, meta?, errors? }`.
+
+    A deleted note moves to the trash for 30 days and is then removed by the database.
+servers:
+  - url: http://localhost:3000
+tags:
+  - name: Health
+  - name: Auth
+  - name: Notes
+
+paths:
+  /health:
+    get:
+      tags: [Health]
+      summary: Is the process alive?
+      security: []
+      responses:
+        '200': { description: Alive }
+
+  /ready:
+    get:
+      tags: [Health]
+      summary: Is the app able to do its job (database connected)?
+      security: []
+      responses:
+        '200': { description: Ready }
+        '503': { description: The database is not connected }
+
+  /api/v1/auth/register:
+    post:
+      tags: [Auth]
+      summary: Create an account (always a normal user)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, email, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                email: { type: string, format: email }
+                password:
+                  { type: string, minLength: 8, maxLength: 128, description: 'At least one letter and one number' }
+      responses:
+        '201': { description: Account created }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { description: An account with this email already exists }
+        '429': { $ref: '#/components/responses/RateLimited' }
+
+  /api/v1/auth/login:
+    post:
+      tags: [Auth]
+      summary: Log in and receive the auth cookie
+      description: After 5 wrong passwords in a row the account is locked for 15 minutes.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: 'Logged in. The `token` cookie is set' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { description: Wrong email or password }
+        '403': { description: Account deactivated }
+        '429': { description: Too many failed attempts or too many requests }
+
+  /api/v1/auth/logout:
+    post:
+      tags: [Auth]
+      summary: Clear the auth cookie
+      security: []
+      responses:
+        '200': { description: Logged out }
+
+  /api/v1/auth/me:
+    get:
+      tags: [Auth]
+      summary: The logged in user
+      responses:
+        '200': { description: Current user }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/notes:
+    post:
+      tags: [Notes]
+      summary: Create a note
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title: { type: string, maxLength: 150 }
+                content: { type: string, maxLength: 8000 }
+                tags:
+                  type: array
+                  maxItems: 10
+                  items: { type: string, maxLength: 30 }
+                  description: 'Cleaned automatically: lower case, trimmed, no duplicates'
+      responses:
+        '201':
+          description: Note created
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteEnvelope' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    get:
+      tags: [Notes]
+      summary: List your notes (pinned first, then newest)
+      parameters:
+        - {
+            name: q,
+            in: query,
+            description: 'Search words in title, content and tags',
+            schema: { type: string, maxLength: 100 },
+          }
+        - { name: tag, in: query, description: Only notes with this tag, schema: { type: string } }
+        - { name: pinned, in: query, description: Only pinned or only unpinned notes, schema: { type: boolean } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: 'A page of notes, with meta' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/notes/trash:
+    get:
+      tags: [Notes]
+      summary: List the notes in your trash
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+      responses:
+        '200': { description: 'A page of trashed notes, with meta' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /api/v1/notes/{id}:
+    parameters:
+      - { $ref: '#/components/parameters/Id' }
+    get:
+      tags: [Notes]
+      summary: Get one note
+      responses:
+        '200':
+          description: The note
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteEnvelope' }
+        '404': { description: 'Not found, or it belongs to someone else' }
+    patch:
+      tags: [Notes]
+      summary: Change a note
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              minProperties: 1
+              properties:
+                title: { type: string, maxLength: 150 }
+                content: { type: string, maxLength: 8000 }
+                tags: { type: array, items: { type: string } }
+      responses:
+        '200': { description: Updated }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { description: 'Not found, or it belongs to someone else' }
+    delete:
+      tags: [Notes]
+      summary: Move a note to the trash
+      responses:
+        '200': { description: Moved to the trash }
+        '404': { description: 'Not found, or it belongs to someone else' }
+
+  /api/v1/notes/{id}/pin:
+    patch:
+      tags: [Notes]
+      summary: Pin or unpin a note
+      description: 'Sends the wanted state, not a toggle, so repeating the request is harmless.'
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [isPinned]
+              properties:
+                isPinned: { type: boolean }
+      responses:
+        '200': { description: Pinned or unpinned }
+        '404': { description: 'Not found, or it belongs to someone else' }
+
+  /api/v1/notes/{id}/restore:
+    post:
+      tags: [Notes]
+      summary: Take a note out of the trash
+      parameters:
+        - { $ref: '#/components/parameters/Id' }
+      responses:
+        '200': { description: Restored }
+        '404': { description: Not in your trash }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: token
+
+  parameters:
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: string, description: A 24 character note id }
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 10 }
+
+  schemas:
+    Note:
+      type: object
+      properties:
+        _id: { type: string }
+        userId: { type: string }
+        title: { type: string }
+        content: { type: string }
+        tags: { type: array, items: { type: string } }
+        isPinned: { type: boolean }
+        deletedAt: { type: string, format: date-time, nullable: true }
+        purgeAt: { type: string, format: date-time, description: 'Only while the note is in the trash' }
+        createdAt: { type: string, format: date-time }
+        updatedAt: { type: string, format: date-time }
+    NoteEnvelope:
+      type: object
+      properties:
+        success: { type: boolean, example: true }
+        message: { type: string }
+        data:
+          type: object
+          properties:
+            note: { $ref: '#/components/schemas/Note' }
+
+  responses:
+    ValidationError:
+      description: One or more fields are invalid
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, example: false }
+              message: { type: string, example: Validation failed }
+              errors:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    field: { type: string }
+                    message: { type: string }
+    Unauthorized:
+      description: Not logged in, or the session expired
+    RateLimited:
+      description: Too many requests. Try again later
+
+security:
+  - cookieAuth: []

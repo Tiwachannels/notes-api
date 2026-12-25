@@ -24,6 +24,7 @@ describe('password hashing with scrypt', () => {
     assert.equal(hash.includes('Passw0rdOk'), false);
     assert.ok(hash.startsWith('scrypt$16384$8$5$'));
   });
+
   it('returns false, and does not crash, for a malformed stored value', async () => {
     assert.equal(await verifyPassword('anything', 'not-a-hash'), false);
     assert.equal(await verifyPassword('anything', undefined), false);

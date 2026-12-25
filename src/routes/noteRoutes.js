@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import * as noteController from '../controllers/authController.js';
+import * as noteController from '../controllers/noteController.js';
 import { protect } from '../middlewares/authMiddleware.js';
 import { validate } from '../middlewares/validationMiddleware.js';
 import { idParamSchema, paginationQuerySchema } from '../validation/common.validation.js';

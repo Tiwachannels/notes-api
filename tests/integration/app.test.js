@@ -3,14 +3,14 @@ import { describe, it } from 'node:test';
 import mongoose from 'mongoose';
 import request from 'supertest';
 
-// The app reads its settings when it is imported, so set the first. These test never touch a database.
+// The app reads its settings when it is imported, so set them first. These tests never touch a database.
 process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/notes_api_test';
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
 process.env.BASE_URL = 'http://localhost:3000';
 process.env.RATE_LIMIT_ENABLED = 'false';
 
-// Stop Mongoose from waiting for a database that these tests never used.
+// Stop Mongoose from waiting for a database that these tests never use.
 mongoose.set('autoIndex', false);
 mongoose.set('autoCreate', false);
 
@@ -25,7 +25,7 @@ describe('health and readiness', () => {
     assert.equal(typeof res.body.data.uptimeSeconds, 'number');
   });
 
-  it('GET /ready says 503 when there is no database conection', async () => {
+  it('GET /ready says 503 when there is no database connection', async () => {
     const res = await request(app).get('/ready');
 
     assert.equal(res.status, 503);
@@ -42,7 +42,8 @@ describe('health and readiness', () => {
 
 describe('validation', () => {
   it('login with an invalid body lists every bad field', async () => {
-    const res = (await request(app).post('/api/v1/auth/login')).setEncoding({ email: 'not-an-email' });
+    const res = await request(app).post('/api/v1/auth/login').send({ email: 'not-an-email' });
+
     assert.equal(res.status, 400);
     assert.equal(res.body.message, 'Validation failed');
     assert.ok(res.body.errors.some((e) => e.field === 'email'));
@@ -50,23 +51,20 @@ describe('validation', () => {
   });
 
   it('registration refuses a field that is not allowed, such as role', async () => {
-    const res = (await request(app).post('/api/v1/auth/register')).setEncoding({
-      name: 'Ada',
-      email: 'ada@example.com',
-      password: 'Passw0rdOk',
-      role: 'admin',
-    });
+    const res = await request(app)
+      .post('/api/v1/auth/register')
+      .send({ name: 'Ada', email: 'ada@example.com', password: 'Passw0rdOk', role: 'admin' });
 
     assert.equal(res.status, 400);
     assert.ok(res.body.errors.some((e) => e.field === 'role'));
   });
 
   it('a NoSQL injection attempt in the login body is rejected before any query runs', async () => {
-    // If this object reached MongoDB as { email: {  $gt: '' } }, it could match EVERY user.
-    const res = (await request(app).post('/api/v1/auth/login')).setEncoding({
-      email: { $gt: '' },
-      password: { $gt: '' },
-    });
+    // If this object reached MongoDB as { email: { $gt: '' } }, it could match EVERY user.
+    const res = await request(app)
+      .post('/api/v1/auth/login')
+      .send({ email: { $gt: '' }, password: { $gt: '' } });
+
     assert.equal(res.status, 400);
     assert.ok(res.body.errors.some((e) => e.field === 'email'));
   });
@@ -88,17 +86,21 @@ describe('authentication', () => {
 
 describe('the CSRF origin guard', () => {
   it('blocks a changing request that comes from an untrusted website', async () => {
-    const res = (await request(app).post('/api/v1/auth/login'))
+    const res = await request(app)
+      .post('/api/v1/auth/login')
       .set('Origin', 'https://evil.example')
       .send({ email: 'ada@example.com', password: 'Passw0rdOk' });
+
     assert.equal(res.status, 403);
     assert.equal(res.body.message, 'Request origin is not allowed');
   });
 
   it("lets a request from the API's own origin through to validation", async () => {
-    const res = (await request(app).post('/api/v1/auth/login')).setEncoding('Origin', 'http://localhost:3000').send({});
+    const res = await request(app).post('/api/v1/auth/login').set('Origin', 'http://localhost:3000').send({});
+
     assert.equal(res.status, 400); // reached validation, so the guard let it pass
   });
+
   it('never blocks reading requests, whatever the origin', async () => {
     const res = await request(app).get('/health').set('Origin', 'https://evil.example');
 

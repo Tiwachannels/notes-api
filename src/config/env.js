@@ -5,7 +5,7 @@ import Joi from 'joi';
 const schema = Joi.object({
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
   PORT: Joi.number().port().default(3000),
-  BASE_URL: Joi.string().url().allow(''),
+  BASE_URL: Joi.string().uri().allow(''),
   CORS_ORIGINS: Joi.string().allow('').default(''),
   TRUST_PROXY: Joi.number().integer().min(0).default(0),
 

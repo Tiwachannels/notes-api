@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { isLocked, lockUntil, minutesLeft, shouldLock } from '../../src/utils/lockout.js';
 
-const now = new Date('2026-12-14T10:00:00z');
+const now = new Date('2026-12-14T10:00:00Z');
 
 describe('lockout helpers', () => {
   it('is not locked when there is no lock date', () => {
@@ -10,7 +10,7 @@ describe('lockout helpers', () => {
   });
 
   it('is locked while the lock date is in the future', () => {
-    assert.equal(isLocked(new Date('2026-12-14T10:10:00z'), now), true);
+    assert.equal(isLocked(new Date('2026-12-14T10:10:00Z'), now), true);
   });
 
   it('is not locked once the lock date has passed', () => {

@@ -31,6 +31,11 @@ export const updateNote = async (req, res) => {
   return sendSuccess(res, { message: note.isPinned ? 'Note pinned' : 'Note unpinned', data: { note } });
 };
 
+export const pinNote = async (req, res) => {
+  const note = await noteService.setPinned(req.user, req.params.id, req.body.isPinned);
+  return sendSuccess(res, { message: note.isPinned ? 'Note pinned' : 'Note unpinned', data: { note } });
+};
+
 export const deleteNote = async (req, res) => {
   const note = await noteService.deleteNote(req.user, req.params.id);
   return sendSuccess(res, { message: 'Note moved to the trash', data: { note } });

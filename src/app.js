@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import express from 'express';
 import swaggerUi from 'swagger-ui-express';
-import { YAML } from 'yaml';
+import YAML from 'yaml';
 import { registerMiddleware } from './config/middleware.js';
 import { isDatabaseReady } from './config/db.js';
 import { csrfGuard } from './middlewares/csrfGuards.js';
@@ -30,7 +30,7 @@ app.get('/ready', (req, res) => {
 
 // Interactive documentation, built from docs/api-spec.yaml.
 // Open http://localhost:3000/docs
-const apiSpec = YAML.parse(fs.readFileSync(new URL('.../docs/api-spec.yaml', import.meta.url), 'utf8'));
+const apiSpec = YAML.parse(fs.readFileSync(new URL('../docs/api-spec.yaml', import.meta.url), 'utf8'));
 app.use('/docs', swaggerUi.serve, swaggerUi.setup(apiSpec));
 
 app.use('/api/v1', apiLimiter, routes);

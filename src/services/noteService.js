@@ -1,5 +1,5 @@
 import Note from '../models/Note.js';
-import { AppError } from '../utlis/AppError.js';
+import { AppError } from '../utils/AppError.js';
 import { NOTE_TRASH_DAYS } from '../utils/constants.js';
 import { addDays } from '../utils/date.js';
 import { buildActiveFilter, buildTrashFilter } from '../utils/noteFilter.js';

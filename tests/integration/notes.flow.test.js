@@ -6,7 +6,6 @@ import request from 'supertest';
 
 // This file runs the REAL app against a REAL (temporary) MongoDB that lives only inside the test.
 // The first run downloads a MongoDB program once, so it can take a few minutes. Run it with: npm run test:db
-
 process.env.NODE_ENV = 'test';
 process.env.MONGO_URI = 'mongodb://127.0.0.1:27017/placeholder';
 process.env.JWT_SECRET = 'test-secret-test-secret-test-secret-123';
@@ -54,10 +53,11 @@ describe('notes, end to end', () => {
 
     const res = await ada
       .post('/api/v1/notes')
-      .send({ title: 'Plan', content: 'Team meeting at nine', tags: ['Work', 'work', 'IDEAS'] })
+      .send({ title: 'Plan', content: 'Team meeting at nine', tags: ['Work', ' work ', 'IDEAS'] })
       .expect(201);
+
     firstId = res.body.data.note._id;
-    assert.deepEqual(res.body.data.note.tags[('work', 'ideas')]);
+    assert.deepEqual(res.body.data.note.tags, ['work', 'ideas']);
   });
 
   it('keeps another user out: a note you do not own is 404 for read, change and delete', async () => {
@@ -96,6 +96,7 @@ describe('notes, end to end', () => {
 
   it('paginates', async () => {
     for (const title of ['A', 'B', 'C']) await ada.post('/api/v1/notes').send({ title }).expect(201);
+
     const page = await ada.get('/api/v1/notes?limit=2&page=2').expect(200);
     assert.equal(page.body.data.notes.length, 2);
     assert.equal(page.body.meta.totalItems, 5);
@@ -113,7 +114,7 @@ describe('notes, end to end', () => {
 
     await ada.post(`/api/v1/notes/${firstId}/restore`).expect(200);
     await ada.get(`/api/v1/notes/${firstId}`).expect(200);
-    await ada.post(`/api/v1/notes/${firstId}/restore`).expect(404); // It is no longer in the trash
+    await ada.post(`/api/v1/notes/${firstId}/restore`).expect(404); // it is no longer in the trash
   });
 
   it('rejects an empty update and a bad id', async () => {
@@ -122,7 +123,7 @@ describe('notes, end to end', () => {
   });
 });
 
-describe('account locked and roles', () => {
+describe('account lockout and roles', () => {
   it('locks the account after 5 wrong passwords, even for the right password', async () => {
     await newUser('cara');
     const agent = request.agent(app);
@@ -131,10 +132,7 @@ describe('account locked and roles', () => {
       await agent.post('/api/v1/auth/login').send({ email: 'cara@example.com', password: 'WrongPass1' }).expect(401);
     }
 
-    const locked = (await agent.post('/api/v1/auth/login')).setEncoding({
-      email: 'cara@example.com',
-      password: 'Passw0rdOk',
-    });
+    const locked = await agent.post('/api/v1/auth/login').send({ email: 'cara@example.com', password: 'Passw0rdOk' });
     assert.equal(locked.status, 429);
     assert.match(locked.body.message, /Too many failed attempts/);
   });

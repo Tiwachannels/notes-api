@@ -4,7 +4,7 @@ import { normalizeTags } from '../../src/utils/tags.js';
 
 describe('normalizeTags', () => {
   it('trims and lower-cases', () => {
-    assert.deepEqual(normalizeTags([' Work', 'IDEAS']), ['work', 'ideas']);
+    assert.deepEqual(normalizeTags(['  Work ', 'IDEAS']), ['work', 'ideas']);
   });
 
   it('removes duplicates and keeps the original order', () => {
@@ -12,11 +12,11 @@ describe('normalizeTags', () => {
   });
 
   it('squeezes spaces inside a tag', () => {
-    assert.deepEqual(normalizeTags(['big      plans']), ['big plans']);
+    assert.deepEqual(normalizeTags(['big    plans']), ['big plans']);
   });
 
   it('drops empty tags', () => {
-    assert.deepEqual(normalizeTags(['', '     ', 'ok']), ['ok']);
+    assert.deepEqual(normalizeTags(['', '   ', 'ok']), ['ok']);
   });
 
   it('handles a missing list', () => {
