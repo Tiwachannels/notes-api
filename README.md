@@ -53,7 +53,7 @@ Responses look like `{ "success": true, "message": "...", "data": { }, "meta": {
 
 ## Rules
 
-- A note belongs to one user. Someone else's note, and a note that does not exist, both answer `404`.
+- A note belongs to one user. Accessing someone else's note, and a note that does not exist, both answer `404`.
 - Pinned notes come first, then the most recently changed.
 - Tags are cleaned automatically: lower case, trimmed, no duplicates, at most 10.
 - A trashed note is removed by MongoDB itself 30 days later (a TTL index), so no cleanup job is needed.
