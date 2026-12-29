@@ -14,7 +14,7 @@ export const parsePagination = (query = {}) => {
 
 /**The meta blok that goes next to data in every list response. */
 export const buildPaginationMeta = (totalItems, page, limit) => {
-  const totalPages = Math.max(1, Math.cell(totalItems / limit));
+  const totalPages = Math.max(1, Math.ceil(totalItems / limit));
   return {
     page,
     limit,

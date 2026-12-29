@@ -7,7 +7,7 @@ import { NOTE_TAGS_MAX } from './constants.js';
  */
 
 export const normalizeTags = (tags = []) => {
-  const cleaned = tags.map((tag) => String(tag).trim().toLowerCase().replace(/\s+/g, '')).filter(Boolean);
+  const cleaned = tags.map((tag) => String(tag).trim().toLowerCase().replace(/\s+/g, ' ')).filter(Boolean);
   // A Set keeps only the first copy of each value, and remembers the original order.
   return [...new Set(cleaned)].slice(0, NOTE_TAGS_MAX);
 };

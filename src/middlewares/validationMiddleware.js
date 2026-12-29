@@ -24,7 +24,7 @@ export const validate =
         field: detail.path.join('.') || source,
         message: detail.message.replace(/"/g, ''),
       }));
-      return next(new AppError('Validaion failed', 400, errors));
+      return next(new AppError('Validation failed', 400, errors));
     }
     if (source === 'query') req.validatedQuery = value;
     else req[source] = value;

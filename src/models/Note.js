@@ -16,7 +16,7 @@ const noteSchema = new mongoose.Schema(
     // Only set while the note is in the trash.
     purgeAt: { type: Date },
   },
-  { timeStamps: true },
+  { timestamps: true },
 );
 
 // The main list: one user's active notes, pinned firat, newest first.

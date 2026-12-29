@@ -7,8 +7,8 @@ import { buildPaginationMeta } from '../utils/pagination.js';
 import { normalizeTags } from '../utils/tags.js';
 
 // Pinned notes first, then the most recently changed. _id: -1 makes the order stable when dates are equal.
-const ACTIVE_SORT = { isPinned: -1, updatedAt: -1, _id: -1 };
-const TRASH_SORT = { deletedAt: -1, _id: -1 };
+const ACTIVE_SORT = { isPinned: -1, updatedAt: -1, id: -1 };
+const TRASH_SORT = { deletedAt: -1, id: -1 };
 
 /**
  * Finds one ACTIVE note that belongs to this user, or throws a 404.
@@ -76,7 +76,7 @@ export async function listTrash(user, { page, limit, skip }) {
   const filter = buildTrashFilter(user.id);
 
   const [notes, total] = await Promise.all([
-    (await Note.find(filter).select('-_v')).toSorted(TRASH_SORT).skip(skip).limit(limit).lean(),
+    (await Note.find(filter).select('-_v')).sort(TRASH_SORT).skip(skip).limit(limit).lean(),
     Note.countDocuments(filter),
   ]);
 

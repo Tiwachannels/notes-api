@@ -49,7 +49,7 @@ export async function login({ email, password }) {
   const passwordMatches = await verifyPassword(password, user ? user.password : DUMMY_HASH);
 
   if (!user || !passwordMatches) {
-    if (user) await recordFailedLogin(user._id);
+    if (user) await recordFailedLogin(user.id);
     throw new AppError('Invalid email or password', 401);
   }
   if (!user.isActive) {

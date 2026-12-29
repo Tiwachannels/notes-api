@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { addDays } from '../../src/utils/dates.js';
+import { addDays } from '../../src/utils/date.js';
 import { buildActiveFilter, buildTrashFilter } from '../../src/utils/noteFilters.js';
 
 describe('buildActiveFilter', () => {

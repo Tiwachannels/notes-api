@@ -20,11 +20,11 @@ async function start() {
     // Force exit if connections refuse to close.
     setTimeout(() => process.exit(1), 10_000).unref();
   };
-  process.on('SIGNINT', () => shutdown('SIGNINT'));
+  process.on('SIGINT', () => shutdown('SIGINT'));
   process.on('SIGTERM', () => shutdown('SIGTERM'));
 }
 
-process.on('unhandledRjection', (reason) => {
+process.on('unhandledRejection', (reason) => {
   logger.error('Unhandled promise rejection', { reason: reason instanceof Error ? reason.stack : String(reason) });
 });
 
